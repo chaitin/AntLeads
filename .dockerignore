@@ -1,0 +1,16 @@
+.git
+.gitignore
+.venv
+.env
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.coverage
+htmlcov
+antleads.db
+apps/web/node_modules
+apps/web/dist
+data/raw
+data/processed
+*.md
+!README.md

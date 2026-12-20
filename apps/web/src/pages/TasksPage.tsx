@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { tasksApi, leadsApi } from '../services/api'
-import { Plus, CheckSquare, X } from 'lucide-react'
+import { Plus, CheckSquare } from 'lucide-react'
 import type { Task, TaskStatus, TaskType, TaskPriority, Lead } from '../types'
 
 export default function TasksPage() {

@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { funnelApi } from '../services/api'
+import type { FunnelData } from '../types'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { TrendingDown } from 'lucide-react'
 
 export default function FunnelPage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading } = useQuery<FunnelData>({
     queryKey: ['funnel'],
-    queryFn: funnelApi.get,
+    queryFn: () => funnelApi.get(),
   })
 
   const chartData = data?.stages.map((stage) => ({
@@ -16,7 +17,7 @@ export default function FunnelPage() {
     conversionRate: stage.conversion_rate,
   }))
 
-  const colors = {
+  const colors: Record<string, string> = {
     new: '#3b82f6',
     contacted: '#06b6d4',
     qualified: '#8b5cf6',
@@ -97,7 +98,7 @@ export default function FunnelPage() {
                 animationBegin={100}
                 animationEasing="ease-out"
               >
-                {chartData.map((entry, index) => {
+                {chartData?.map((_entry, index) => {
                   const stageKey = data?.stages[index].stage as keyof typeof colors
                   return <Cell key={`cell-${index}`} fill={colors[stageKey] || '#6b7280'} />
                 })}
@@ -113,7 +114,7 @@ export default function FunnelPage() {
       <div className="card">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Stage Breakdown</h2>
         <div className="space-y-4">
-          {data?.stages.map((stage, index) => {
+          {data?.stages.map((stage) => {
             const stageKey = stage.stage as keyof typeof colors
             return (
               <div key={stage.stage} className="relative">

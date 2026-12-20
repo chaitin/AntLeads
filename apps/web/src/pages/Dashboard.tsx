@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { leadsApi, funnelApi, tasksApi } from '../services/api'
+import { leadsApi, tasksApi } from '../services/api'
 import { Users, CheckSquare, DollarSign, AlertCircle } from 'lucide-react'
 
 // Types for API responses

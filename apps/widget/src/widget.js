@@ -1,11 +1,14 @@
 (function() {
   'use strict';
 
-  // Configuration
-  const API_BASE_URL = 'http://10.10.2.229:8001';
-
-  // Get widget ID from script tag
+  // Get script tag
   const currentScript = document.currentScript;
+
+  // Configuration: data-api-url attribute, else the origin serving widget.js
+  const API_BASE_URL = (
+    (currentScript && currentScript.getAttribute('data-api-url')) ||
+    (currentScript && currentScript.src ? new URL(currentScript.src).origin : window.location.origin)
+  ).replace(/\/$/, '');
   const WIDGET_ID = currentScript.getAttribute('data-widget-id');
 
   if (!WIDGET_ID) {

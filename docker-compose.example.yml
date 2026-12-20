@@ -1,0 +1,35 @@
+services:
+  antleads:
+    build: .
+    image: antleads:latest
+    container_name: antleads
+    restart: unless-stopped
+    environment:
+      - APP_NAME=AntLeads
+      - DEBUG=false
+      - DATABASE_URL=sqlite+aiosqlite:////data/antleads.db
+      - 'CORS_ORIGINS=["https://antleads.example.com"]'
+      - AI_SCORING_ENABLED=true
+      - AUTO_TASK_ENABLED=true
+      - DEFAULT_FOLLOW_UP_DAYS=3
+    volumes:
+      - ./data:/data
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.antleads.rule=Host(`antleads.example.com`)"
+      - "traefik.http.routers.antleads.entrypoints=websecure"
+      - "traefik.http.routers.antleads.tls.certresolver=default"
+      - "traefik.http.services.antleads.loadbalancer.server.port=8000"
+      - "traefik.docker.network=proxy"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  proxy:
+    external: true
