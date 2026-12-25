@@ -3,7 +3,7 @@
 # Install dependencies
 bootstrap:
 	@echo "Installing dependencies..."
-	uv sync
+	uv sync --extra dev
 
 # Run API server
 api:
@@ -50,3 +50,13 @@ help:
 	@echo "  make test-cov     - Run tests with coverage report"
 	@echo "  make sample-data  - Generate sample data"
 	@echo "  make clean        - Clean up generated files"
+
+# Guardrails (requires sops/age/gitleaks installed locally)
+secrets-check:
+	@command -v gitleaks >/dev/null 2>&1 || (echo "gitleaks not installed" && exit 1)
+	gitleaks detect --no-git --config .gitleaks.toml --redact
+
+secrets-lint:
+	@test -f .sops.yaml
+	@! grep -q 'age1REPLACE_WITH_TEAM_AGE_RECIPIENT' .sops.yaml || (echo "Configure the team age recipient in .sops.yaml" && exit 1)
+	@echo "SOPS config looks configured"

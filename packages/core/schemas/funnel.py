@@ -1,6 +1,6 @@
 """Funnel and analytics schemas."""
+
 from datetime import datetime
-from typing import Optional
 
 from pydantic import BaseModel
 
@@ -13,8 +13,8 @@ class FunnelStageData(BaseModel):
     stage: LeadStage
     count: int
     total_value: float
-    conversion_rate: Optional[float] = None  # Percentage to next stage
-    average_days: Optional[float] = None  # Average days in this stage
+    conversion_rate: float | None = None  # Percentage to next stage
+    average_days: float | None = None  # Average days in this stage
 
 
 class FunnelResponse(BaseModel):
@@ -24,8 +24,8 @@ class FunnelResponse(BaseModel):
     total_leads: int
     total_value: float
     overall_conversion_rate: float  # NEW -> WON
-    period_start: Optional[datetime] = None
-    period_end: Optional[datetime] = None
+    period_start: datetime | None = None
+    period_end: datetime | None = None
 
 
 class ConversionMetrics(BaseModel):

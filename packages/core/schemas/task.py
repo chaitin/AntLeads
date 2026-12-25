@@ -1,6 +1,6 @@
 """Task API schemas."""
+
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -13,25 +13,25 @@ class TaskCreateRequest(BaseModel):
 
     lead_id: UUID
     title: str = Field(..., min_length=1, max_length=200)
-    description: Optional[str] = None
+    description: str | None = None
     task_type: TaskType
     priority: TaskPriority = TaskPriority.MEDIUM
-    assigned_to: Optional[UUID] = None
-    due_date: Optional[datetime] = None
-    reminder_at: Optional[datetime] = None
+    assigned_to: UUID | None = None
+    due_date: datetime | None = None
+    reminder_at: datetime | None = None
 
 
 class TaskUpdateRequest(BaseModel):
     """Request schema for updating a task."""
 
-    title: Optional[str] = Field(None, min_length=1, max_length=200)
-    description: Optional[str] = None
-    task_type: Optional[TaskType] = None
-    status: Optional[TaskStatus] = None
-    priority: Optional[TaskPriority] = None
-    assigned_to: Optional[UUID] = None
-    due_date: Optional[datetime] = None
-    reminder_at: Optional[datetime] = None
+    title: str | None = Field(None, min_length=1, max_length=200)
+    description: str | None = None
+    task_type: TaskType | None = None
+    status: TaskStatus | None = None
+    priority: TaskPriority | None = None
+    assigned_to: UUID | None = None
+    due_date: datetime | None = None
+    reminder_at: datetime | None = None
 
 
 class TaskResponse(BaseModel):
@@ -40,15 +40,15 @@ class TaskResponse(BaseModel):
     id: UUID
     lead_id: UUID
     title: str
-    description: Optional[str]
+    description: str | None
     task_type: TaskType
     status: TaskStatus
     priority: TaskPriority
-    assigned_to: Optional[UUID]
-    due_date: Optional[datetime]
-    reminder_at: Optional[datetime]
-    completed_at: Optional[datetime]
-    completed_by: Optional[UUID]
+    assigned_to: UUID | None
+    due_date: datetime | None
+    reminder_at: datetime | None
+    completed_at: datetime | None
+    completed_by: UUID | None
     created_at: datetime
     updated_at: datetime
 

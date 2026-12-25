@@ -1,6 +1,6 @@
 """Automatic task creation service."""
+
 from datetime import datetime, timedelta
-from typing import List, Optional
 from uuid import UUID
 
 from sqlalchemy import select
@@ -57,7 +57,7 @@ class TaskAutomationService:
         self,
         lead_id: UUID,
         new_stage: LeadStage,
-    ) -> List[TaskORM]:
+    ) -> list[TaskORM]:
         """Create tasks based on stage transitions."""
         tasks = []
 
@@ -138,20 +138,6 @@ class TaskAutomationService:
             )
             tasks.append(follow_up)
 
-        elif new_stage == LeadStage.NEGOTIATION:
-            # Negotiation - schedule meeting
-            task = await self._create_task(
-                lead_id=lead_id,
-                lead_name=lead.name,
-                title=f"Negotiation meeting with {lead.name}",
-                description="Discuss terms and finalize details",
-                task_type=TaskType.MEETING,
-                priority=TaskPriority.URGENT,
-                days_from_now=2,
-                assigned_to=lead.assigned_to,
-            )
-            tasks.append(task)
-
         return tasks
 
     async def _create_task(
@@ -163,7 +149,7 @@ class TaskAutomationService:
         task_type: TaskType,
         priority: TaskPriority,
         days_from_now: int,
-        assigned_to: Optional[UUID] = None,
+        assigned_to: UUID | None = None,
     ) -> TaskORM:
         """Helper to create a task."""
         due_date = datetime.utcnow() + timedelta(days=days_from_now)
@@ -186,7 +172,7 @@ class TaskAutomationService:
 
         return task
 
-    async def get_overdue_tasks(self) -> List[TaskORM]:
+    async def get_overdue_tasks(self) -> list[TaskORM]:
         """Get all overdue tasks."""
         query = select(TaskORM).where(
             TaskORM.status == TaskStatus.PENDING,
@@ -196,7 +182,7 @@ class TaskAutomationService:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
-    async def get_tasks_needing_reminder(self) -> List[TaskORM]:
+    async def get_tasks_needing_reminder(self) -> list[TaskORM]:
         """Get tasks that need reminders sent."""
         query = select(TaskORM).where(
             TaskORM.status == TaskStatus.PENDING,
@@ -207,7 +193,7 @@ class TaskAutomationService:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
-    async def auto_create_stale_lead_tasks(self, days_inactive: int = 7) -> List[TaskORM]:
+    async def auto_create_stale_lead_tasks(self, days_inactive: int = 7) -> list[TaskORM]:
         """Create tasks for leads that haven't been updated recently."""
         cutoff_date = datetime.utcnow() - timedelta(days=days_inactive)
 

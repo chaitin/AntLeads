@@ -1,5 +1,4 @@
 """AI scoring and tagging service."""
-from typing import List
 
 from packages.core.models.lead import ContactInfo, Lead, LeadPriority, LeadSource
 
@@ -16,6 +15,7 @@ class LeadScorer:
             LeadSource.LANDING_PAGE: 18,
             LeadSource.WEB_FORM: 20,
             LeadSource.EVENT: 25,
+            LeadSource.LINKEDIN: 22,
             LeadSource.IMPORT: 5,
             LeadSource.REFERRAL: 30,
             LeadSource.DIRECT: 15,
@@ -76,7 +76,7 @@ class LeadScorer:
 
         return min(score, 25)
 
-    def suggest_tags(self, lead: Lead) -> List[str]:
+    def suggest_tags(self, lead: Lead) -> list[str]:
         """AI-powered tag suggestions based on lead attributes."""
         tags = []
 
@@ -105,8 +105,12 @@ class LeadScorer:
             tags.append("paid-traffic")
 
         # Contact completeness
-        if (lead.contact_info.email and lead.contact_info.phone and
-            lead.contact_info.company and lead.contact_info.title):
+        if (
+            lead.contact_info.email
+            and lead.contact_info.phone
+            and lead.contact_info.company
+            and lead.contact_info.title
+        ):
             tags.append("complete-profile")
 
         # Product interest
@@ -120,14 +124,18 @@ class LeadScorer:
 
     def suggest_priority(self, lead: Lead) -> LeadPriority:
         """Suggest priority based on lead score."""
-        if lead.score >= 80:
-            return LeadPriority.URGENT
-        elif lead.score >= 60:
-            return LeadPriority.HIGH
-        elif lead.score >= 40:
-            return LeadPriority.MEDIUM
-        else:
-            return LeadPriority.LOW
+        return priority_for_score(lead.score or 0)
+
+
+def priority_for_score(score: int) -> LeadPriority:
+    """Map a 0-100 score to a lead priority."""
+    if score >= 80:
+        return LeadPriority.URGENT
+    if score >= 60:
+        return LeadPriority.HIGH
+    if score >= 40:
+        return LeadPriority.MEDIUM
+    return LeadPriority.LOW
 
 
 # Global scorer instance
@@ -139,7 +147,7 @@ def score_lead(lead: Lead) -> int:
     return scorer.calculate_score(lead)
 
 
-def auto_tag_lead(lead: Lead) -> List[str]:
+def auto_tag_lead(lead: Lead) -> list[str]:
     """Generate automatic tags for a lead."""
     return scorer.suggest_tags(lead)
 

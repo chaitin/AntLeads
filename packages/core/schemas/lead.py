@@ -1,11 +1,52 @@
 """Lead API schemas."""
-from datetime import datetime
-from typing import Optional
+
+from datetime import date, datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, computed_field, field_validator
 
-from packages.core.models.lead import ContactInfo, LeadPriority, LeadSource, LeadStage
+from packages.core.models.lead import (
+    ContactInfo,
+    DecisionRole,
+    InteractionType,
+    LeadInteraction,
+    LeadPriority,
+    LeadSource,
+    LeadStage,
+)
+
+
+def validate_iso_date(value, field_name: str = "date") -> str | None:
+    """Accept empty/None or a strict YYYY-MM-DD calendar date."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        parsed = date.fromisoformat(text)
+    except ValueError as exc:
+        raise ValueError(f"{field_name} must be YYYY-MM-DD") from exc
+    if parsed.isoformat() != text:
+        raise ValueError(f"{field_name} must be YYYY-MM-DD")
+    return text
+
+
+class TouchInput(BaseModel):
+    """Touch/interaction input accepting canonical and Portuguese field aliases."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    type: InteractionType = Field(validation_alias=AliasChoices("type", "channel", "canal"))
+    date: str | None = Field(default=None, validation_alias=AliasChoices("date", "data"))
+    summary: str | None = Field(default=None, validation_alias=AliasChoices("summary", "resumo"))
+    text: str = Field(default="", max_length=4000, validation_alias=AliasChoices("text", "texto"))
+    author: str | None = Field(default=None, max_length=120)
+
+    @field_validator("date", mode="before")
+    @classmethod
+    def validate_date(cls, value):
+        return validate_iso_date(value, "date")
 
 
 class LeadCreateRequest(BaseModel):
@@ -13,37 +54,75 @@ class LeadCreateRequest(BaseModel):
 
     name: str = Field(..., min_length=1, max_length=200)
     source: LeadSource
+    stage: LeadStage | None = None
+    score: int | None = Field(default=None, ge=0, le=100)
     contact_info: ContactInfo = Field(default_factory=ContactInfo)
     tags: list[str] = Field(default_factory=list)
-    product_interest: Optional[str] = None
-    estimated_value: Optional[float] = Field(default=None, ge=0)
-    notes: Optional[str] = None
+    product_interest: str | None = None
+    estimated_value: float | None = Field(default=None, ge=0)
+    notes: str | None = None
+    owner: str | None = None
+    decision_role: DecisionRole = DecisionRole.OTHER
+    next_action_date: str | None = None
+    next_message: str | None = Field(
+        default=None,
+        max_length=2000,
+        validation_alias=AliasChoices("next_message", "proxima_mensagem", "proximaMensagem"),
+    )
+    touches: list[TouchInput] | None = Field(
+        default=None, validation_alias=AliasChoices("touches", "toques")
+    )
 
     # Source tracking
-    utm_source: Optional[str] = None
-    utm_medium: Optional[str] = None
-    utm_campaign: Optional[str] = None
-    referrer_url: Optional[str] = None
+    utm_source: str | None = None
+    utm_medium: str | None = None
+    utm_campaign: str | None = None
+    referrer_url: str | None = None
+
+    @field_validator("next_action_date", mode="before")
+    @classmethod
+    def validate_next_action_date(cls, value):
+        return validate_iso_date(value, "next_action_date")
 
 
 class LeadUpdateRequest(BaseModel):
     """Request schema for updating a lead."""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=200)
-    stage: Optional[LeadStage] = None
-    priority: Optional[LeadPriority] = None
-    contact_info: Optional[ContactInfo] = None
-    tags: Optional[list[str]] = None
-    product_interest: Optional[str] = None
-    estimated_value: Optional[float] = Field(None, ge=0)
-    notes: Optional[str] = None
-    assigned_to: Optional[UUID] = None
+    name: str | None = Field(None, min_length=1, max_length=200)
+    source: LeadSource | None = None
+    stage: LeadStage | None = None
+    priority: LeadPriority | None = None
+    score: int | None = Field(None, ge=0, le=100)
+    contact_info: ContactInfo | None = None
+    tags: list[str] | None = None
+    product_interest: str | None = None
+    estimated_value: float | None = Field(None, ge=0)
+    notes: str | None = None
+    owner: str | None = None
+    decision_role: DecisionRole | None = None
+    next_action_date: str | None = None
+    next_message: str | None = Field(
+        default=None,
+        max_length=2000,
+        validation_alias=AliasChoices("next_message", "proxima_mensagem", "proximaMensagem"),
+    )
+    touches: list[TouchInput] | None = Field(
+        default=None, validation_alias=AliasChoices("touches", "toques")
+    )
+    assigned_to: UUID | None = None
+
+    @field_validator("next_action_date", mode="before")
+    @classmethod
+    def validate_update_next_action_date(cls, value):
+        return validate_iso_date(value, "next_action_date")
 
 
 class LeadResponse(BaseModel):
     """Response schema for lead data."""
 
     id: UUID
+    company_id: UUID | None = None
+    decision_role: DecisionRole = DecisionRole.OTHER
     name: str
     source: LeadSource
     stage: LeadStage
@@ -51,18 +130,44 @@ class LeadResponse(BaseModel):
     score: int
     contact_info: ContactInfo
     tags: list[str]
-    product_interest: Optional[str]
-    estimated_value: Optional[float]
-    notes: Optional[str]
-    utm_source: Optional[str]
-    utm_medium: Optional[str]
-    utm_campaign: Optional[str]
-    referrer_url: Optional[str]
-    assigned_to: Optional[UUID]
+    product_interest: str | None
+    estimated_value: float | None
+    notes: str | None
+    owner: str | None = None
+    next_action_date: str | None = None
+    next_message: str | None = None
+    interactions: list[LeadInteraction] = Field(default_factory=list)
+    utm_source: str | None
+    utm_medium: str | None
+    utm_campaign: str | None
+    referrer_url: str | None
+    assigned_to: UUID | None
     created_at: datetime
     updated_at: datetime
-    contacted_at: Optional[datetime]
-    closed_at: Optional[datetime]
+    contacted_at: datetime | None
+    closed_at: datetime | None
+
+    @computed_field
+    @property
+    def proximaMensagem(self) -> str | None:
+        return self.next_message
+
+
+class InteractionCreateRequest(BaseModel):
+    """Request schema for adding a touch/interaction to a lead."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    type: InteractionType = Field(validation_alias=AliasChoices("type", "channel", "canal"))
+    text: str = Field(default="", max_length=4000, validation_alias=AliasChoices("text", "texto"))
+    date: str | None = Field(default=None, validation_alias=AliasChoices("date", "data"))
+    summary: str | None = Field(default=None, validation_alias=AliasChoices("summary", "resumo"))
+    author: str | None = Field(default=None, max_length=120)
+
+    @field_validator("date", mode="before")
+    @classmethod
+    def validate_date(cls, value):
+        return validate_iso_date(value, "date")
 
 
 class LeadListResponse(BaseModel):

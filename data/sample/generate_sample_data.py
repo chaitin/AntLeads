@@ -1,4 +1,5 @@
 """Sample data generator for AntLeads."""
+
 import json
 from datetime import datetime, timedelta
 from uuid import uuid4

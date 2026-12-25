@@ -1,5 +1,4 @@
 """Automation API endpoints for tasks and reminders."""
-from typing import List
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,7 +31,7 @@ def orm_to_pydantic(task_orm) -> Task:
     )
 
 
-@router.get("/overdue", response_model=List[TaskResponse])
+@router.get("/overdue", response_model=list[TaskResponse])
 async def get_overdue_tasks(
     db: AsyncSession = Depends(get_db),
 ):
@@ -42,7 +41,7 @@ async def get_overdue_tasks(
     return [TaskResponse(**orm_to_pydantic(t).model_dump()) for t in tasks_orm]
 
 
-@router.get("/reminders", response_model=List[TaskResponse])
+@router.get("/reminders", response_model=list[TaskResponse])
 async def get_tasks_needing_reminders(
     db: AsyncSession = Depends(get_db),
 ):
@@ -52,7 +51,7 @@ async def get_tasks_needing_reminders(
     return [TaskResponse(**orm_to_pydantic(t).model_dump()) for t in tasks_orm]
 
 
-@router.post("/stale-leads", response_model=List[TaskResponse])
+@router.post("/stale-leads", response_model=list[TaskResponse])
 async def create_stale_lead_tasks(
     days_inactive: int = 7,
     db: AsyncSession = Depends(get_db),

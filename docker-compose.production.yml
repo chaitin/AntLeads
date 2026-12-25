@@ -1,0 +1,97 @@
+# Production compose template for the Phase 4 release.
+# Image is pinned to the immutable release digest and there is no build section.
+# Secrets are injected by scripts/deploy.sh into /run/antleads/secrets (tmpfs)
+# and mounted read-only at /run/secrets inside the containers.
+
+services:
+  antleads:
+    image: antleads@sha256:77baad549ba8d813a8ca2f496ae208d5a9c40fe52420d79f580a025528398749
+    container_name: antleads-test
+    restart: unless-stopped
+    command:
+      - uv
+      - run
+      - --no-dev
+      - uvicorn
+      - apps.api.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - "172.16.1.0/24,173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22"
+    environment:
+      - APP_NAME=uPlay Leads
+      - APP_ENV=production
+      - DEBUG=false
+      - PUBLIC_BASE_URL=https://lead.uplay.com.br
+      - DATABASE_URL=sqlite+aiosqlite:////data/antleads.db
+      - 'CORS_ORIGINS=["https://lead.uplay.com.br","http://localhost:18000"]'
+      - AI_SCORING_ENABLED=true
+      - AUTO_TASK_ENABLED=true
+      - DEFAULT_FOLLOW_UP_DAYS=3
+      - AUTH_ENABLED=true
+      - SESSION_SECRET_KEY_FILE=/run/secrets/session_secret_key
+      - MCP_API_KEY_FILE=/run/secrets/mcp_api_key
+      - SESSION_COOKIE_SECURE=true
+    secrets:
+      - source: session_secret_key
+        target: session_secret_key
+      - source: mcp_api_key
+        target: mcp_api_key
+    volumes:
+      - ./data:/data
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.antleads.rule=Host(`lead.uplay.com.br`)"
+      - "traefik.http.routers.antleads.entrypoints=websecure"
+      - "traefik.http.routers.antleads.tls.certresolver=default"
+      - "traefik.http.services.antleads.loadbalancer.server.port=8000"
+      - "traefik.docker.network=proxy"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  antleads-mcp:
+    image: antleads@sha256:77baad549ba8d813a8ca2f496ae208d5a9c40fe52420d79f580a025528398749
+    container_name: antleads-mcp-test
+    restart: unless-stopped
+    command: ["uv", "run", "--no-dev", "python", "-m", "apps.mcp.server"]
+    depends_on:
+      antleads:
+        condition: service_healthy
+    environment:
+      - APP_ENV=production
+      - ANTLEADS_API_URL=http://antleads:8000
+      - ANTLEADS_API_KEY_FILE=/run/secrets/mcp_api_key
+      - MCP_TRANSPORT=streamable-http
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=8001
+    secrets:
+      - source: mcp_api_key
+        target: mcp_api_key
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.antleads-mcp.rule=Host(`lead.uplay.com.br`) && PathPrefix(`/mcp`)"
+      - "traefik.http.routers.antleads-mcp.entrypoints=websecure"
+      - "traefik.http.routers.antleads-mcp.tls.certresolver=default"
+      - "traefik.http.services.antleads-mcp.loadbalancer.server.port=8001"
+      - "traefik.docker.network=proxy"
+
+secrets:
+  session_secret_key:
+    file: /run/antleads/secrets/session_secret_key
+  mcp_api_key:
+    file: /run/antleads/secrets/mcp_api_key
+
+networks:
+  proxy:
+    external: true

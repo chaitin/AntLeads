@@ -1,6 +1,6 @@
 """Widget business models."""
+
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -9,14 +9,14 @@ from pydantic import BaseModel, Field
 class Widget(BaseModel):
     """Widget business model."""
 
-    id: Optional[UUID] = None
+    id: UUID | None = None
     name: str = Field(..., min_length=1, max_length=100)
     widget_id: str
     api_key: str
 
     # Form configuration
     title: str = Field(default="Get in Touch", max_length=200)
-    description: Optional[str] = None
+    description: str | None = None
     submit_button_text: str = Field(default="Submit", max_length=50)
     success_message: str = Field(default="Thank you! We'll be in touch soon.")
 
@@ -32,6 +32,6 @@ class Widget(BaseModel):
     auto_open_delay: int = Field(default=5, ge=0)
 
     # Metadata
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
     is_active: bool = True

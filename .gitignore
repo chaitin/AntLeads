@@ -181,9 +181,18 @@ tmp/
 temp/
 *.tmp
 
-# Backup files
+# Backup files, dumps and release/migration artifacts
 *.bak
 *.backup
+*.dump
+*.tar
+*.tar.gz
+*.sqlite*
+phase3-report*.json
+migration-report*.json
+*.report.json
+reports/
+backups/
 
 # Large data files (keep only samples)
 data/raw/*
@@ -252,3 +261,11 @@ $RECYCLE.BIN/
 *.msm
 *.msp
 *.lnk
+
+# Local secrets / age keys (never commit plaintext secrets or private keys)
+secrets/prod.yaml
+secrets/staging.yaml
+secrets/*.plain.yaml
+*.agekey
+keys.txt
+age-keys.txt

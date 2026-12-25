@@ -1,22 +1,21 @@
 """Widget API endpoints."""
+
 import secrets
-from typing import List
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from apps.api.config import settings
 from apps.api.database import get_db
-from apps.api.models import WidgetORM, LeadORM
-from packages.core.models.lead import LeadSource
+from apps.api.models import LeadORM, WidgetORM
+from packages.core.models.lead import LeadSource, LeadStage
 from packages.core.schemas.widget import (
-    WidgetCreateRequest,
-    WidgetUpdateRequest,
     WidgetConfigResponse,
+    WidgetCreateRequest,
     WidgetFormSubmission,
+    WidgetUpdateRequest,
 )
 from packages.ml.lead_scoring import auto_tag_lead, score_lead, suggest_lead_priority
 
@@ -33,9 +32,17 @@ def generate_api_key() -> str:
     return f"sk_{secrets.token_urlsafe(32)}"
 
 
+def public_base_url(http_request: Request) -> str:
+    """Return the public base URL used in widget embed snippets."""
+    if settings.PUBLIC_BASE_URL:
+        return settings.PUBLIC_BASE_URL.rstrip("/")
+    return str(http_request.base_url).rstrip("/")
+
+
 @router.post("/", status_code=201)
 async def create_widget(
     request: WidgetCreateRequest,
+    http_request: Request,
     db: AsyncSession = Depends(get_db),
 ):
     """Create a new widget configuration."""
@@ -63,7 +70,7 @@ async def create_widget(
         "widget_id": widget_orm.widget_id,
         "api_key": widget_orm.api_key,
         "name": widget_orm.name,
-        "embed_code": f'<script src="http://localhost:8000/static/widget.js" data-widget-id="{widget_orm.widget_id}"></script>',
+        "embed_code": f'<script src="{public_base_url(http_request)}/static/widget.js" data-widget-id="{widget_orm.widget_id}"></script>',
     }
 
 
@@ -97,10 +104,7 @@ async def get_widget_config(
 ):
     """Get public widget configuration (for embedding)."""
     result = await db.execute(
-        select(WidgetORM).where(
-            WidgetORM.widget_id == widget_id,
-            WidgetORM.is_active == True
-        )
+        select(WidgetORM).where(WidgetORM.widget_id == widget_id, WidgetORM.is_active.is_(True))
     )
     widget = result.scalar_one_or_none()
 
@@ -130,10 +134,7 @@ async def submit_widget_form(
     """Handle form submission from widget."""
     # Verify widget exists and is active
     result = await db.execute(
-        select(WidgetORM).where(
-            WidgetORM.widget_id == widget_id,
-            WidgetORM.is_active == True
-        )
+        select(WidgetORM).where(WidgetORM.widget_id == widget_id, WidgetORM.is_active.is_(True))
     )
     widget = result.scalar_one_or_none()
 
@@ -141,7 +142,7 @@ async def submit_widget_form(
         raise HTTPException(status_code=404, detail="Widget not found")
 
     # Create lead from submission
-    from packages.core.models.lead import Lead, ContactInfo
+    from packages.core.models.lead import ContactInfo, Lead
 
     temp_lead = Lead(
         name=submission.name,
@@ -157,14 +158,16 @@ async def submit_widget_form(
         utm_source="widget",
     )
 
-    # AI scoring and tagging
+    # Rule-based scoring, then tags/priority based on the final score
     score = score_lead(temp_lead)
+    temp_lead.score = score
     suggested_tags = auto_tag_lead(temp_lead)
     suggested_priority = suggest_lead_priority(temp_lead)
 
     lead_orm = LeadORM(
         name=submission.name,
         source=LeadSource.WEB_FORM,
+        stage=LeadStage.NEW,
         score=score,
         priority=suggested_priority,
         contact_info={
@@ -179,7 +182,17 @@ async def submit_widget_form(
         utm_source="widget",
         utm_medium=widget_id,
     )
+    from apps.api.services.company_service import link_contact_to_company
 
+    await link_contact_to_company(
+        db,
+        lead_orm,
+        submission.company,
+        defaults={
+            "stage": LeadStage.NEW,
+            "estimated_value": submission.estimated_value,
+        },
+    )
     db.add(lead_orm)
     await db.commit()
 

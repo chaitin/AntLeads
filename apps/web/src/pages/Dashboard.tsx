@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { leadsApi, funnelApi, tasksApi } from '../services/api'
-import { Users, CheckSquare, DollarSign, AlertCircle } from 'lucide-react'
+import { leadsApi, tasksApi } from '../services/api'
+import { Users, CheckSquare, DollarSign, AlertCircle, TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import { useTranslation } from '../i18n'
 
 // Types for API responses
 interface Task {
@@ -10,7 +11,12 @@ interface Task {
   due_date?: string;
 }
 
+function normalizeEnumKey(value: string): string {
+  return value.split('.').pop()?.toLowerCase() ?? value.toLowerCase()
+}
+
 export default function Dashboard() {
+  const { t, locale } = useTranslation()
   const { data: stats } = useQuery({
     queryKey: ['lead-stats'],
     queryFn: leadsApi.getStats,
@@ -28,47 +34,51 @@ export default function Dashboard() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold text-gray-900 mb-8">Dashboard</h1>
+      <h1 className="text-3xl font-bold text-gray-900 mb-8">{t('Dashboard')}</h1>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <StatCard
           icon={<Users className="text-blue-600" size={24} />}
-          title="Total Leads"
+          title={t('Total Leads')}
           value={stats?.total_leads ?? 0}
-          trend="+12% from last month"
+          trend={t('+12% from last month')}
+          direction="up"
         />
         <StatCard
           icon={<TrendingUp className="text-green-600" size={24} />}
-          title="Avg Score"
+          title={t('Avg Score')}
           value={stats?.average_score.toFixed(1) ?? '0'}
-          trend="Quality improving"
+          trend={t('Quality improving')}
+          direction="up"
         />
         <StatCard
           icon={<DollarSign className="text-purple-600" size={24} />}
-          title="Est. Value"
+          title={t('Est. Value')}
           value={`$${((stats?.total_estimated_value ?? 0) / 1000).toFixed(0)}K`}
-          trend="Pipeline value"
+          trend={t('Pipeline value')}
         />
         <StatCard
           icon={<CheckSquare className="text-orange-600" size={24} />}
-          title="Pending Tasks"
+          title={t('Pending Tasks')}
           value={tasksData?.total ?? 0}
-          trend="Need attention"
+          trend={t('Need attention')}
         />
       </div>
 
       {/* Stage Distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         <div className="card">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Leads by Stage</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">{t('Leads by Stage')}</h2>
           <div className="space-y-3">
             {stats?.by_stage &&
               Object.entries(stats.by_stage).map(([stage, count]) => (
                 <div key={stage} className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className={`w-3 h-3 rounded-full ${getStageColor(stage)}`} />
-                    <span className="text-sm font-medium capitalize">{stage.replace('_', ' ')}</span>
+                    <div className={`w-3 h-3 rounded-full ${getStageColor(normalizeEnumKey(stage))}`} />
+                    <span className="text-sm font-medium capitalize">
+                      {t(normalizeEnumKey(stage))}
+                    </span>
                   </div>
                   <span className="text-sm font-semibold text-gray-900">{count}</span>
                 </div>
@@ -77,14 +87,16 @@ export default function Dashboard() {
         </div>
 
         <div className="card">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Leads by Source</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">{t('Leads by Source')}</h2>
           <div className="space-y-3">
             {stats?.by_source &&
               Object.entries(stats.by_source)
                 .slice(0, 6)
                 .map(([source, count]) => (
                   <div key={source} className="flex items-center justify-between">
-                    <span className="text-sm font-medium capitalize">{source.replace('_', ' ')}</span>
+                    <span className="text-sm font-medium capitalize">
+                      {t(normalizeEnumKey(source))}
+                    </span>
                     <span className="text-sm font-semibold text-gray-900">{count}</span>
                   </div>
                 ))}
@@ -95,9 +107,9 @@ export default function Dashboard() {
       {/* Recent Tasks */}
       <div className="card">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Upcoming Tasks</h2>
+          <h2 className="text-lg font-semibold text-gray-900">{t('Upcoming Tasks')}</h2>
           <a href="/tasks" className="text-sm text-blue-600 hover:text-blue-700 font-medium">
-            View all →
+            {t('View all →')}
           </a>
         </div>
         {tasksData?.tasks && tasksData.tasks.length > 0 ? (
@@ -113,13 +125,13 @@ export default function Dashboard() {
                     <p className="text-sm font-medium text-gray-900">{task.title}</p>
                     <p className="text-xs text-gray-500">
                       {task.due_date
-                        ? new Date(task.due_date).toLocaleDateString()
-                        : 'No due date'}
+                        ? new Date(task.due_date).toLocaleDateString(locale)
+                        : t('No due date')}
                     </p>
                   </div>
                 </div>
-                <span className={`badge badge-${getPriorityColor(task.priority)}`}>
-                  {task.priority}
+                <span className={`badge badge-${getPriorityColor(normalizeEnumKey(task.priority))}`}>
+                  {t(normalizeEnumKey(task.priority))}
                 </span>
               </div>
             ))}
@@ -127,7 +139,7 @@ export default function Dashboard() {
         ) : (
           <div className="text-center py-8 text-gray-500">
             <AlertCircle className="mx-auto mb-2" size={32} />
-            <p>No pending tasks</p>
+            <p>{t('No pending tasks')}</p>
           </div>
         )}
       </div>
@@ -135,33 +147,32 @@ export default function Dashboard() {
   )
 }
 
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
-
 function StatCard({
   icon,
   title,
   value,
   trend,
+  direction = 'neutral',
 }: {
   icon: React.ReactNode
   title: string
   value: string | number
   trend: string
+  direction?: 'up' | 'down' | 'neutral'
 }) {
-  // Parse trend to determine direction and color
-  const getTrendIcon = (trendText: string) => {
-    if (trendText.includes('+') || trendText.includes('improving')) {
+  const getTrendIcon = () => {
+    if (direction === 'up') {
       return <TrendingUp size={16} className="text-success" />;
-    } else if (trendText.includes('-') || trendText.includes('decrease')) {
+    } else if (direction === 'down') {
       return <TrendingDown size={16} className="text-danger" />;
     }
     return <Minus size={16} className="text-gray-400" />;
   };
 
-  const getTrendColor = (trendText: string) => {
-    if (trendText.includes('+') || trendText.includes('improving')) {
+  const getTrendColor = () => {
+    if (direction === 'up') {
       return 'text-success';
-    } else if (trendText.includes('-') || trendText.includes('decrease')) {
+    } else if (direction === 'down') {
       return 'text-danger';
     }
     return 'text-gray-500';
@@ -181,8 +192,8 @@ function StatCard({
           <p className="text-sm font-medium text-gray-600 mb-2">{title}</p>
           <p className="text-3xl font-bold text-gray-900 mb-2">{formatValue(value)}</p>
           <div className="flex items-center gap-2">
-            {getTrendIcon(trend)}
-            <p className={`text-sm font-medium ${getTrendColor(trend)}`}>{trend}</p>
+            {getTrendIcon()}
+            <p className={`text-sm font-medium ${getTrendColor()}`}>{trend}</p>
           </div>
         </div>
         <div className="p-3 bg-blue-50 rounded-lg">
@@ -201,7 +212,6 @@ function getStageColor(stage: string): string {
     contacted: 'bg-cyan-500',
     qualified: 'bg-purple-500',
     proposal: 'bg-yellow-500',
-    negotiation: 'bg-orange-500',
     won: 'bg-green-500',
     lost: 'bg-red-500',
   }

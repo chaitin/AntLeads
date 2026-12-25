@@ -1,0 +1,49 @@
+{
+  "versao": 1,
+  "exportado_em": "2026-12-20T12:00:00Z",
+  "leads": [
+    {
+      "ID": "",
+      "Nome": "Juliana Prado",
+      "Cargo": "Head de canal",
+      "Empresa": "Farmácias Vida",
+      "Setor": "Farmácia",
+      "Cidade": "São Paulo",
+      "E-mail": "juliana@exemplo.com",
+      "Telefone": "(11) 97777-3333",
+      "Origem": "LinkedIn",
+      "Etapa": "Contatado",
+      "Pontuação": 58,
+      "Valor": 45000,
+      "Próxima ação": "2026-12-22",
+      "Responsável": "rayol",
+      "Tags": ["Canal"],
+      "Notas": "Mensagem inicial enviada.",
+      "Data de criação": "2026-12-05",
+      "Interações": [
+        {"tipo": "LinkedIn", "data": "2026-12-12", "texto": "Mensagem com vídeo de 2 minutos."},
+        {"tipo": "Nota", "data": "2026-12-15", "texto": "Retornou pedindo material."}
+      ]
+    },
+    {
+      "ID": "",
+      "Nome": "Eduardo Castro",
+      "Cargo": "Diretor regional",
+      "Empresa": "Bebidas Center",
+      "Setor": "Bebidas",
+      "Cidade": "Rio de Janeiro",
+      "E-mail": "eduardo@exemplo.com",
+      "Telefone": "(21) 96666-4444",
+      "Origem": "",
+      "Etapa": "Novo",
+      "Pontuação": 40,
+      "Valor": 0,
+      "Próxima ação": "2026-12-30",
+      "Responsável": "rayol",
+      "Tags": [],
+      "Notas": "Origem vazia usa Indicação por padrão.",
+      "Data de criação": "2026-12-18",
+      "Interações": []
+    }
+  ]
+}

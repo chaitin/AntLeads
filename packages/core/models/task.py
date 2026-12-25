@@ -1,8 +1,8 @@
 """Task-related business models."""
+
 from datetime import datetime
-from typing import Optional
-from uuid import UUID
 from enum import Enum
+from uuid import UUID
 
 from pydantic import BaseModel
 
@@ -42,25 +42,25 @@ class TaskPriority(str, Enum):
 class Task(BaseModel):
     """Task business model."""
 
-    id: Optional[UUID] = None
+    id: UUID | None = None
     lead_id: UUID
     title: str
-    description: Optional[str] = None
+    description: str | None = None
     task_type: TaskType
-    status: Optional[TaskStatus] = TaskStatus.PENDING
-    priority: Optional[TaskPriority] = TaskPriority.MEDIUM
+    status: TaskStatus | None = TaskStatus.PENDING
+    priority: TaskPriority | None = TaskPriority.MEDIUM
 
     # Assignment
-    assigned_to: Optional[UUID] = None
+    assigned_to: UUID | None = None
 
     # Scheduling
-    due_date: Optional[datetime] = None
-    reminder_at: Optional[datetime] = None
+    due_date: datetime | None = None
+    reminder_at: datetime | None = None
 
     # Completion
-    completed_at: Optional[datetime] = None
-    completed_by: Optional[UUID] = None
+    completed_at: datetime | None = None
+    completed_by: UUID | None = None
 
     # Timestamps
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None

@@ -1,6 +1,6 @@
 """Task API endpoints."""
+
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -69,9 +69,9 @@ async def create_task(
 async def list_tasks(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
-    lead_id: Optional[UUID] = None,
-    status: Optional[TaskStatus] = None,
-    assigned_to: Optional[UUID] = None,
+    lead_id: UUID | None = None,
+    status: TaskStatus | None = None,
+    assigned_to: UUID | None = None,
     db: AsyncSession = Depends(get_db),
 ):
     """List tasks with pagination and filtering."""

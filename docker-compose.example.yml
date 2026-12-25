@@ -1,0 +1,93 @@
+services:
+  antleads:
+    build: .
+    image: antleads:latest
+    container_name: antleads
+    restart: unless-stopped
+    command:
+      - uv
+      - run
+      - --no-dev
+      - uvicorn
+      - apps.api.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - "${UVICORN_FORWARDED_ALLOW_IPS:-127.0.0.1}"
+    environment:
+      - APP_NAME=uPlay Leads
+      - APP_ENV=production
+      - DEBUG=false
+      - PUBLIC_BASE_URL=https://antleads.example.com
+      - DATABASE_URL=sqlite+aiosqlite:////data/antleads.db
+      - 'CORS_ORIGINS=["https://antleads.example.com"]'
+      - AUTH_ENABLED=true
+      - SESSION_SECRET_KEY_FILE=/run/secrets/session_secret_key
+      - MCP_API_KEY_FILE=/run/secrets/mcp_api_key
+      - SESSION_COOKIE_SECURE=true
+    secrets:
+      - source: session_secret_key
+        target: session_secret_key
+        mode: 0400
+      - source: mcp_api_key
+        target: mcp_api_key
+        mode: 0400
+    volumes:
+      - ./data:/data
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.antleads.rule=Host(`antleads.example.com`)"
+      - "traefik.http.routers.antleads.entrypoints=websecure"
+      - "traefik.http.routers.antleads.tls.certresolver=default"
+      - "traefik.http.services.antleads.loadbalancer.server.port=8000"
+      - "traefik.docker.network=proxy"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  antleads-mcp:
+    image: antleads:latest
+    container_name: antleads-mcp
+    restart: unless-stopped
+    command: ["uv", "run", "--no-dev", "python", "-m", "apps.mcp.server"]
+    depends_on:
+      antleads:
+        condition: service_healthy
+    environment:
+      - APP_ENV=production
+      - ANTLEADS_API_URL=http://antleads:8000
+      - ANTLEADS_API_KEY_FILE=/run/secrets/mcp_api_key
+      - MCP_TRANSPORT=streamable-http
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=8001
+    secrets:
+      - source: mcp_api_key
+        target: mcp_api_key
+        mode: 0400
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.antleads-mcp.rule=Host(`antleads.example.com`) && PathPrefix(`/mcp`)"
+      - "traefik.http.routers.antleads-mcp.entrypoints=websecure"
+      - "traefik.http.routers.antleads-mcp.tls.certresolver=default"
+      - "traefik.http.services.antleads-mcp.loadbalancer.server.port=8001"
+      - "traefik.docker.network=proxy"
+
+secrets:
+  session_secret_key:
+    file: /run/antleads/secrets/session_secret_key
+  mcp_api_key:
+    file: /run/antleads/secrets/mcp_api_key
+
+networks:
+  proxy:
+    external: true

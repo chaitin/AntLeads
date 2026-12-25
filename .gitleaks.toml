@@ -1,0 +1,25 @@
+title = "AntLeads gitleaks config"
+[extend]
+useDefault = true
+
+[[rules]]
+id = "antleads-secret-assignment"
+description = "Potential hardcoded AntLeads secret"
+regex = '''(?i)(SESSION_SECRET_KEY|MCP_API_KEY|MCP_ACCESS_TOKEN|INITIAL_PASSWORD)\s*[=:]\s*["']?[A-Za-z0-9_+/=-]{24,}'''
+tags = ["secret", "antleads"]
+
+[allowlist]
+description = "Ignore placeholders, docs and encrypted files"
+paths = [
+  '''^secrets/.*\.enc\.yaml$''',
+  '''^docs/''',
+  '''^\.env\.example$''',
+  '''^docker-compose\.example\.yml$''',
+  '''^tests/''',
+]
+regexes = [
+  '''change-me''',
+  '''__REPLACE_WITH''',
+  '''dev-only''',
+  '''age1REPLACE''',
+]

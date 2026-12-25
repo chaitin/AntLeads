@@ -1,4 +1,5 @@
 """Import sample data into the database."""
+
 import asyncio
 import json
 from datetime import datetime
@@ -73,8 +74,14 @@ async def import_tasks(session: AsyncSession):
             task_type=TaskType(task_data["task_type"]),
             status=TaskStatus(task_data["status"]),
             priority=TaskPriority(task_data["priority"]),
-            due_date=datetime.fromisoformat(task_data["due_date"]) if task_data.get("due_date") else None,
-            reminder_at=datetime.fromisoformat(task_data["reminder_at"]) if task_data.get("reminder_at") else None,
+            due_date=(
+                datetime.fromisoformat(task_data["due_date"]) if task_data.get("due_date") else None
+            ),
+            reminder_at=(
+                datetime.fromisoformat(task_data["reminder_at"])
+                if task_data.get("reminder_at")
+                else None
+            ),
             created_at=datetime.fromisoformat(task_data["created_at"]),
         )
         session.add(task)

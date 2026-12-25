@@ -1,5 +1,4 @@
 """Widget API schemas."""
-from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -9,10 +8,14 @@ class WidgetCreateRequest(BaseModel):
 
     name: str = Field(..., min_length=1, max_length=100)
     title: str = Field(default="Get in Touch")
-    description: Optional[str] = Field(default="Fill out the form below and we'll get back to you soon.")
+    description: str | None = Field(
+        default="Fill out the form below and we'll get back to you soon."
+    )
     submit_button_text: str = Field(default="Submit")
     success_message: str = Field(default="Thank you! We'll be in touch soon.")
-    fields: list[str] = Field(default=["name", "email", "phone", "company", "estimated_value", "message"])
+    fields: list[str] = Field(
+        default=["name", "email", "phone", "company", "estimated_value", "message"]
+    )
     primary_color: str = Field(default="#3b82f6")
     button_position: str = Field(default="bottom-right")
     auto_open: bool = Field(default=False)
@@ -22,17 +25,17 @@ class WidgetCreateRequest(BaseModel):
 class WidgetUpdateRequest(BaseModel):
     """Request schema for updating a widget."""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=100)
-    title: Optional[str] = None
-    description: Optional[str] = None
-    submit_button_text: Optional[str] = None
-    success_message: Optional[str] = None
-    fields: Optional[list[str]] = None
-    primary_color: Optional[str] = None
-    button_position: Optional[str] = None
-    auto_open: Optional[bool] = None
-    auto_open_delay: Optional[int] = None
-    is_active: Optional[bool] = None
+    name: str | None = Field(None, min_length=1, max_length=100)
+    title: str | None = None
+    description: str | None = None
+    submit_button_text: str | None = None
+    success_message: str | None = None
+    fields: list[str] | None = None
+    primary_color: str | None = None
+    button_position: str | None = None
+    auto_open: bool | None = None
+    auto_open_delay: int | None = None
+    is_active: bool | None = None
 
 
 class WidgetFormSubmission(BaseModel):
@@ -40,13 +43,13 @@ class WidgetFormSubmission(BaseModel):
 
     widget_id: str = Field(..., description="Public widget ID")
     name: str = Field(..., min_length=1)
-    email: Optional[str] = None
-    phone: Optional[str] = None
-    company: Optional[str] = None
-    message: Optional[str] = None
-    estimated_value: Optional[float] = Field(None, description="Estimated value/budget")
-    url: Optional[str] = Field(None, description="URL where form was submitted")
-    referrer: Optional[str] = None
+    email: str | None = None
+    phone: str | None = None
+    company: str | None = None
+    message: str | None = None
+    estimated_value: float | None = Field(None, description="Estimated value/budget")
+    url: str | None = Field(None, description="URL where form was submitted")
+    referrer: str | None = None
 
 
 class WidgetConfigResponse(BaseModel):
@@ -54,7 +57,7 @@ class WidgetConfigResponse(BaseModel):
 
     widget_id: str
     title: str
-    description: Optional[str]
+    description: str | None
     submit_button_text: str
     success_message: str
     fields: list[str]
